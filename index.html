@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Finance Tracker</title>
+    <link rel="stylesheet" href="style.css">y
+    
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+
+</head>
+<body>
+<div class="app">
+    <header>
+        <h1>My Finance</h1>
+        <p>Your money, made simple.</p>
+    </header>
+
+    <section class="entry-section">
+    <h3>Add Daily Expense</h3>
+
+    <input type="number" id="expenseAmount"
+       inputmode="decimal" autofocus
+           min="0.01" step="0.01"
+           placeholder="Expense amount (₹)">
+
+    <select id="expenseCategory">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Bills">Bills</option>
+        <option value="Health">Health</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <label for="expenseDate">Date</label>
+    <input type="date" id="expenseDate">
+
+    <label for="paymentMode">Payment Mode</label>
+    <select id="paymentMode">
+        <option value="UPI">UPI</option>
+        <option value="Cash">Cash</option>
+        <option value="Debit Card">Debit Card</option>
+        <option value="Credit Card">Credit Card</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+    </select>
+
+    <input type="text" id="expenseNote"
+           placeholder="Note (optional)">
+
+    <button id="addExpense">+ Add Expense</button>
+</section>
+
+    <section class="budget-section">
+        <label for="budget">Estimated Monthly Budget (₹)</label>
+        <div class="budget-input">
+            <input type="number" id="budget" min="0" step="0.01"
+                   placeholder="Enter monthly budget">
+            <button id="saveBudget">Save</button>
+        </div>
+    </section>
+
+    <section class="dashboard">
+        <div class="card">
+            <p>Monthly Income</p>
+            <h2 id="totalIncome">₹0</h2>
+        </div>
+
+        <div class="card">
+            <p>Monthly Budget</p>
+            <h2 id="totalBudget">₹0</h2>
+        </div>
+
+        <div class="card">
+            <p>Monthly Expenses</p>
+            <h2 id="totalSpent">₹0</h2>
+        </div>
+
+        <div class="card">
+            <p>Spent Today</p>
+            <h2 id="spentToday">₹0</h2>
+        </div>
+
+        <div class="card">
+            <p>Remaining Budget</p>
+            <h2 id="remainingBalance">₹0</h2>
+        </div>
+
+        <div class="card">
+            <p>Monthly Surplus</p>
+            <h2 id="monthlySurplus">₹0</h2>
+        </div>
+
+        <div class="card highlight">
+            <p>Recommended Daily Limit</p>
+            <h2 id="dailyLimit">₹0</h2>
+            <small id="daysLeft"></small>
+        </div>
+    </section>
+
+    
+<section class="entry-section">
+    <h3>Add Income</h3>
+
+    <input type="number" id="incomeAmount"
+           min="0.01" step="0.01"
+           placeholder="Income amount (₹)">
+
+    <select id="incomeCategory">
+        <option value="Salary">Salary</option>
+        <option value="Freelance">Freelance</option>
+        <option value="Business">Business</option>
+        <option value="Other Income">Other Income</option>
+    </select>
+
+    <label for="incomeDate">Date</label>
+    <input type="date" id="incomeDate">
+
+    <input type="text" id="incomeNote"
+           placeholder="Note (optional)">
+
+    <button id="addIncome" class="income-button">
+        + Add Income
+    </button>
+</section>
+
+
+    
+
+<section class="fixed-section">
+    <h3>Upcoming Fixed Expenses</h3>
+    <p class="section-description">
+        Reserve money for bills and upcoming payments.
+    </p>
+
+    <input type="text" id="fixedName"
+           placeholder="Expense name (e.g. Rent)">
+
+    <input type="number" id="fixedAmount"
+           min="0.01" step="0.01"
+           placeholder="Amount (₹)">
+
+    <label for="fixedDueDate">Due Date</label>
+    <input type="date" id="fixedDueDate">
+
+    <button id="addFixedExpense">
+        + Add Upcoming Expense
+    </button>
+
+    <div class="reserved-summary">
+        <span>Reserved Amount</span>
+        <strong id="reservedAmount">₹0</strong>
+    </div>
+
+    <div id="fixedExpenseList"></div>
+</section>
+
+<section class="report-section">
+    <h3>Monthly Financial Report</h3>
+
+    <input type="month" id="reportMonth">
+
+    <div id="monthlyReport"></div>
+</section>
+
+  
+<section class="history-section">
+    <h3>Transaction History</h3>
+
+    <label for="historyMonth">Select Month</label>
+    <input type="month" id="historyMonth">
+
+    <label for="transactionFilter">Transaction Type</label>
+    <select id="transactionFilter">
+        <option value="all">All Transactions</option>
+        <option value="expense">Expenses Only</option>
+        <option value="income">Income Only</option>
+    </select>
+
+    <div id="historySummary"></div>
+    <div id="transactionList"></div>
+</section>
+
+    
+
+<section class="backup-section">
+    <h3>Data Backup & Restore</h3>
+
+    <p>Keep your financial records safe.</p>
+
+    <button id="downloadBackup">
+        Download Backup
+    </button>
+
+    <hr class="backup-divider">
+
+    <label for="restoreFile">Restore Previous Backup</label>
+
+    <input
+        type="file"
+        id="restoreFile"
+        accept=".json,application/json"
+    >
+
+    <button id="restoreBackup" type="button">
+        Restore Backup
+    </button>
+
+    <p class="backup-warning">
+        Restoring will replace your current financial records.
+        A safety backup will be downloaded first.
+    </p>
+</section>
+
+
+</div>
+
+
+<script src="app.js"></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .catch(error => {
+                console.error("Offline setup failed:", error);
+            });
+    });
+}
+</script>
+
+</body>
+</html>
+
