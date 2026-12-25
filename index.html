@@ -21,6 +21,7 @@
     <button class="nav-btn" data-tab="home">⌂ Home</button>
     <button class="nav-btn active" data-tab="add">＋ Add</button>
     <button class="nav-btn" data-tab="reports">▤ Reports</button>
+    <button class="nav-btn" data-tab="shared">⇄ Shared</button>
     <button class="nav-btn" data-tab="more">☰ More</button>
 </nav>
 
@@ -190,6 +191,58 @@
 </section>
 
     
+
+<section class="loans-section">
+    <h3>Borrow & Lend</h3>
+    <p class="section-description">Track money you lend to others or borrow from them.</p>
+
+    <div class="loan-summary-grid">
+        <div class="loan-summary-card">
+            <span>To Receive</span>
+            <strong id="loanToReceive">₹0</strong>
+        </div>
+        <div class="loan-summary-card">
+            <span>To Pay</span>
+            <strong id="loanToPay">₹0</strong>
+        </div>
+    </div>
+
+    <h4>Add a Borrow / Lend Record</h4>
+    <label for="loanDirection">Transaction Type</label>
+    <select id="loanDirection">
+        <option value="lent">I Lent (they owe me)</option>
+        <option value="borrowed">I Borrowed (I owe them)</option>
+    </select>
+
+    <label for="loanPerson">Person's Name</label>
+    <input type="text" id="loanPerson" maxlength="60" placeholder="e.g. Rahul">
+
+    <label for="loanAmount">Amount (₹)</label>
+    <input type="number" id="loanAmount" inputmode="decimal" min="0.01" step="0.01" placeholder="Enter amount">
+
+    <label for="loanDate">Date</label>
+    <input type="date" id="loanDate">
+
+    <label for="loanDueDate">Due Date (optional)</label>
+    <input type="date" id="loanDueDate">
+
+    <label for="loanNote">Note (optional)</label>
+    <input type="text" id="loanNote" maxlength="160" placeholder="Reason or details">
+
+    <button id="addLoan" type="button">+ Save Record</button>
+
+    <div class="loan-list-heading">
+        <h4>My Records</h4>
+        <select id="loanFilter" aria-label="Filter loan records">
+            <option value="all">All Records</option>
+            <option value="lent">Money I Lent</option>
+            <option value="borrowed">Money I Borrowed</option>
+            <option value="pending">Pending Only</option>
+            <option value="settled">Settled</option>
+        </select>
+    </div>
+    <div id="loanList"></div>
+</section>
 
 <section class="backup-section">
     <h3>Data Backup & Restore</h3>

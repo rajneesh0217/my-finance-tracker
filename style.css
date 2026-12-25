@@ -502,3 +502,82 @@ input, select, button {
     }
 }
 
+
+
+/* Borrow & Lend module */
+.loans-section {
+    background: #ffffff;
+    padding: 18px;
+    margin: 12px 0 20px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.loans-section h3 { margin-top: 0; }
+.loans-section h4 { margin: 22px 0 10px; }
+.loans-section label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.loans-section input,
+.loans-section select {
+    width: 100%;
+    box-sizing: border-box;
+}
+.loan-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 20px;
+}
+.loan-summary-card {
+    background: #f1f5f9;
+    border-radius: 12px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.loan-summary-card span { color: #64748b; font-size: 13px; }
+.loan-summary-card strong { font-size: 19px; overflow-wrap: anywhere; }
+.loan-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 24px;
+}
+.loan-list-heading h4 { margin: 0; }
+.loan-list-heading select { width: auto; max-width: 55%; font-size: 13px; }
+.loan-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 13px;
+    margin-top: 12px;
+    background: #fff;
+}
+.loan-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.loan-card-top strong { overflow-wrap: anywhere; }
+.loan-tag {
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    background: #e8f0ff;
+    color: #1d4ed8;
+}
+.loan-tag.borrowed { background: #fff3df; color: #9a5800; }
+.loan-amount-line, .loan-meta, .loan-note { color: #64748b; font-size: 13px; margin: 9px 0 0; overflow-wrap: anywhere; }
+.loan-outstanding { font-weight: 700; margin: 9px 0 0; }
+.loan-repay-button { margin-top: 12px; width: 100%; }
+.loan-repayment-history { margin-top: 12px; font-size: 13px; }
+.loan-repayment-history summary { cursor: pointer; color: #2563eb; }
+.loan-repayment-history p { margin: 7px 0 0; color: #475569; }
+.loan-empty { text-align: center; color: #64748b; padding: 18px 4px; }
+@media (max-width: 380px) {
+    .loan-summary-card strong { font-size: 16px; }
+    .loan-list-heading { align-items: flex-start; flex-direction: column; }
+    .loan-list-heading select { width: 100%; max-width: none; }
+}

@@ -97,6 +97,14 @@ let incomes = JSON.parse(
     localStorage.getItem(incomeStorageKey) || "[]"
 );
 
+const loanStorageKey = "finance-loans";
+const loanRepaymentStorageKey = "finance-loan-repayments";
+
+let loans = JSON.parse(localStorage.getItem(loanStorageKey) || "[]");
+let loanRepayments = JSON.parse(
+    localStorage.getItem(loanRepaymentStorageKey) || "[]"
+);
+
 function getBudget() {
     return Number(
         localStorage.getItem(`finance-budget-${currentMonth()}`)
@@ -447,12 +455,14 @@ document.getElementById("downloadBackup").addEventListener("click", () => {
 
     const backupData = {
         app: "Personal Finance Tracker",
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         budgets,
         incomes,
         expenses,
-        fixedExpenses
+        fixedExpenses,
+        loans,
+        loanRepayments
     };
 
     const file = new Blob(
@@ -890,13 +900,16 @@ function validateBackup(data) {
     if (!data || typeof data !== "object" ||
         Array.isArray(data) ||
         data.app !== "Personal Finance Tracker" ||
-        data.version !== 1 ||
+        ![1, 2].includes(data.version) ||
         !data.budgets ||
         typeof data.budgets !== "object" ||
         Array.isArray(data.budgets) ||
         !Array.isArray(data.incomes) ||
         !Array.isArray(data.expenses) ||
-        !Array.isArray(data.fixedExpenses)) {
+        !Array.isArray(data.fixedExpenses) ||
+        (data.version === 2 &&
+            (!Array.isArray(data.loans) ||
+             !Array.isArray(data.loanRepayments)))) {
         return false;
     }
 
@@ -937,6 +950,25 @@ function validateBackup(data) {
             Number(value) > 0
         );
 
+    const validLoan = item =>
+        item && typeof item === "object" && !Array.isArray(item) &&
+        Number.isSafeInteger(item.id) &&
+        typeof item.person === "string" && item.person.trim().length > 0 &&
+        ["lent", "borrowed"].includes(item.direction) &&
+        validMoney(item.amount) &&
+        validTransactionDate(item.date) &&
+        (item.dueDate === "" || validTransactionDate(item.dueDate)) &&
+        typeof item.note === "string";
+
+    const validRepayment = item =>
+        item && typeof item === "object" && !Array.isArray(item) &&
+        Number.isSafeInteger(item.id) && Number.isSafeInteger(item.loanId) &&
+        validMoney(item.amount) && validTransactionDate(item.date) &&
+        typeof item.note === "string";
+
+    const backupLoans = data.loans || [];
+    const backupRepayments = data.loanRepayments || [];
+    const loanIds = new Set(backupLoans.map(item => item.id));
     const uniqueIds = records =>
         new Set(records.map(item => item.id)).size === records.length;
 
@@ -944,9 +976,14 @@ function validateBackup(data) {
         data.incomes.every(validRecord) &&
         data.expenses.every(validRecord) &&
         data.fixedExpenses.every(validFixed) &&
+        backupLoans.every(validLoan) &&
+        backupRepayments.every(validRepayment) &&
+        backupRepayments.every(item => loanIds.has(item.loanId)) &&
         uniqueIds(data.incomes) &&
         uniqueIds(data.expenses) &&
-        uniqueIds(data.fixedExpenses);
+        uniqueIds(data.fixedExpenses) &&
+        uniqueIds(backupLoans) &&
+        uniqueIds(backupRepayments);
 }
 
 function createSafetyBackup() {
@@ -962,12 +999,14 @@ function createSafetyBackup() {
 
     const data = {
         app: "Personal Finance Tracker",
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         budgets,
         incomes,
         expenses,
-        fixedExpenses
+        fixedExpenses,
+        loans,
+        loanRepayments
     };
 
     const blob = new Blob(
@@ -1035,7 +1074,9 @@ document.getElementById("restoreBackup").addEventListener("click", async () => {
         if (key.startsWith("finance-budget-") ||
             key === expenseStorageKey ||
             key === incomeStorageKey ||
-            key === fixedStorageKey) {
+            key === fixedStorageKey ||
+            key === loanStorageKey ||
+            key === loanRepaymentStorageKey) {
             previous[key] = localStorage.getItem(key);
         }
     }
@@ -1078,11 +1119,27 @@ document.getElementById("restoreBackup").addEventListener("click", async () => {
             JSON.stringify(data.fixedExpenses)
         );
 
+        // Version 1 backups predate Borrow & Lend; restore them as empty.
+        localStorage.setItem(
+            loanStorageKey,
+            JSON.stringify(data.loans || [])
+        );
+        localStorage.setItem(
+            loanRepaymentStorageKey,
+            JSON.stringify(data.loanRepayments || [])
+        );
+
     } catch (error) {
         // Attempt to recover the previous browser data.
         try {
             Object.keys(data.budgets)
                 .forEach(key => localStorage.removeItem(key));
+
+            // Remove new module keys too if they did not exist before restore.
+            if (!(loanStorageKey in previous)) localStorage.removeItem(loanStorageKey);
+            if (!(loanRepaymentStorageKey in previous)) {
+                localStorage.removeItem(loanRepaymentStorageKey);
+            }
 
             Object.entries(previous).forEach(([key, value]) => {
                 localStorage.setItem(key, value);
@@ -1188,6 +1245,243 @@ reportMonthInput.addEventListener("change", displayMonthlyReport);
 displayMonthlyReport();
 
 
+// ---------------- Borrow & Lend ----------------
+const loanDirectionInput = document.getElementById("loanDirection");
+const loanPersonInput = document.getElementById("loanPerson");
+const loanAmountInput = document.getElementById("loanAmount");
+const loanDateInput = document.getElementById("loanDate");
+const loanDueDateInput = document.getElementById("loanDueDate");
+const loanNoteInput = document.getElementById("loanNote");
+const loanFilterInput = document.getElementById("loanFilter");
+
+loanDateInput.value = todayString();
+
+function saveLoans() {
+    const previousLoans = localStorage.getItem(loanStorageKey);
+    const previousRepayments = localStorage.getItem(loanRepaymentStorageKey);
+
+    try {
+        localStorage.setItem(loanStorageKey, JSON.stringify(loans));
+        localStorage.setItem(
+            loanRepaymentStorageKey,
+            JSON.stringify(loanRepayments)
+        );
+    } catch (error) {
+        // Keep the two related records in sync if either write fails.
+        if (previousLoans === null) localStorage.removeItem(loanStorageKey);
+        else localStorage.setItem(loanStorageKey, previousLoans);
+
+        if (previousRepayments === null) localStorage.removeItem(loanRepaymentStorageKey);
+        else localStorage.setItem(loanRepaymentStorageKey, previousRepayments);
+        throw error;
+    }
+}
+
+function getLoanRepaid(loanId) {
+    return loanRepayments
+        .filter(item => item.loanId === loanId)
+        .reduce((sum, item) => sum + item.amount, 0);
+}
+
+function getLoanOutstanding(loan) {
+    return Math.max(0, Number((loan.amount - getLoanRepaid(loan.id)).toFixed(2)));
+}
+
+function renderLoans() {
+    const toReceive = loans
+        .filter(item => item.direction === "lent")
+        .reduce((sum, item) => sum + getLoanOutstanding(item), 0);
+    const toPay = loans
+        .filter(item => item.direction === "borrowed")
+        .reduce((sum, item) => sum + getLoanOutstanding(item), 0);
+
+    document.getElementById("loanToReceive").textContent = formatMoney(toReceive);
+    document.getElementById("loanToPay").textContent = formatMoney(toPay);
+
+    const filter = loanFilterInput.value;
+    const list = document.getElementById("loanList");
+    list.replaceChildren();
+
+    const visibleLoans = [...loans].sort((a, b) =>
+        b.date.localeCompare(a.date) || b.id - a.id
+    ).filter(loan => {
+        const remaining = getLoanOutstanding(loan);
+        if (filter === "lent" || filter === "borrowed") {
+            return loan.direction === filter;
+        }
+        if (filter === "pending") return remaining > 0;
+        if (filter === "settled") return remaining === 0;
+        return true;
+    });
+
+    if (!visibleLoans.length) {
+        const empty = document.createElement("p");
+        empty.className = "loan-empty";
+        empty.textContent = "No records found.";
+        list.appendChild(empty);
+        return;
+    }
+
+    visibleLoans.forEach(loan => {
+        const repaid = getLoanRepaid(loan.id);
+        const remaining = getLoanOutstanding(loan);
+        const card = document.createElement("article");
+        card.className = "loan-card";
+
+        const top = document.createElement("div");
+        top.className = "loan-card-top";
+        const title = document.createElement("strong");
+        title.textContent = loan.person;
+        const tag = document.createElement("span");
+        tag.className = `loan-tag ${loan.direction}`;
+        tag.textContent = loan.direction === "lent" ? "I Lent" : "I Borrowed";
+        top.append(title, tag);
+
+        const amountLine = document.createElement("p");
+        amountLine.className = "loan-amount-line";
+        amountLine.textContent = `Original: ${formatMoney(loan.amount)} · Repaid: ${formatMoney(repaid)}`;
+
+        const outstanding = document.createElement("p");
+        outstanding.className = "loan-outstanding";
+        outstanding.textContent = remaining > 0
+            ? `Outstanding: ${formatMoney(remaining)}`
+            : "Settled";
+
+        const meta = document.createElement("p");
+        meta.className = "loan-meta";
+        meta.textContent = `Date: ${formatDate(loan.date)}${loan.dueDate ? ` · Due: ${formatDate(loan.dueDate)}` : ""}`;
+
+        card.append(top, amountLine, outstanding, meta);
+        if (loan.note) {
+            const note = document.createElement("p");
+            note.className = "loan-note";
+            note.textContent = loan.note;
+            card.appendChild(note);
+        }
+
+        const repayments = loanRepayments
+            .filter(item => item.loanId === loan.id)
+            .sort((a, b) => b.date.localeCompare(a.date));
+        if (repayments.length) {
+            const history = document.createElement("details");
+            history.className = "loan-repayment-history";
+            const summary = document.createElement("summary");
+            summary.textContent = `Repayment history (${repayments.length})`;
+            history.appendChild(summary);
+            repayments.forEach(item => {
+                const line = document.createElement("p");
+                line.textContent = `${formatDate(item.date)} · ${formatMoney(item.amount)}${item.note ? ` · ${item.note}` : ""}`;
+                history.appendChild(line);
+            });
+            card.appendChild(history);
+        }
+
+        if (remaining > 0) {
+            const repayButton = document.createElement("button");
+            repayButton.type = "button";
+            repayButton.className = "loan-repay-button";
+            repayButton.textContent = loan.direction === "lent"
+                ? "Record money received"
+                : "Record repayment";
+            repayButton.addEventListener("click", () => recordLoanRepayment(loan));
+            card.appendChild(repayButton);
+        }
+
+        list.appendChild(card);
+    });
+}
+
+function recordLoanRepayment(loan) {
+    const remaining = getLoanOutstanding(loan);
+    const rawAmount = prompt(
+        `Outstanding: ${formatMoney(remaining)}\nEnter repayment amount (₹):`
+    );
+    if (rawAmount === null) return;
+
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Enter a valid repayment amount.");
+        return;
+    }
+    if (amount > remaining + 0.000001) {
+        alert(`Repayment cannot exceed the outstanding amount of ${formatMoney(remaining)}.`);
+        return;
+    }
+
+    const repayment = {
+        id: Date.now(),
+        loanId: loan.id,
+        amount: Number(amount.toFixed(2)),
+        date: todayString(),
+        note: ""
+    };
+    loanRepayments.push(repayment);
+    try {
+        saveLoans();
+    } catch (error) {
+        loanRepayments.pop();
+        alert("Could not save repayment. Please check available browser storage.");
+        return;
+    }
+    renderLoans();
+}
+
+document.getElementById("addLoan").addEventListener("click", () => {
+    const person = loanPersonInput.value.trim();
+    const amount = Number(loanAmountInput.value);
+    const date = loanDateInput.value;
+    const dueDate = loanDueDateInput.value;
+
+    if (!person) {
+        alert("Please enter the person's name.");
+        loanPersonInput.focus();
+        return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Please enter a valid amount.");
+        loanAmountInput.focus();
+        return;
+    }
+    if (!validTransactionDate(date)) {
+        alert("Please select a valid transaction date.");
+        return;
+    }
+    if (dueDate && (!validTransactionDate(dueDate) || dueDate < date)) {
+        alert("Due date must be valid and cannot be earlier than the transaction date.");
+        return;
+    }
+
+    const record = {
+        id: Date.now(),
+        person,
+        direction: loanDirectionInput.value,
+        amount: Number(amount.toFixed(2)),
+        date,
+        dueDate,
+        note: loanNoteInput.value.trim()
+    };
+
+    loans.push(record);
+    try {
+        saveLoans();
+    } catch (error) {
+        loans.pop();
+        alert("Could not save record. Please check available browser storage.");
+        return;
+    }
+
+    loanPersonInput.value = "";
+    loanAmountInput.value = "";
+    loanDateInput.value = todayString();
+    loanDueDateInput.value = "";
+    loanNoteInput.value = "";
+    renderLoans();
+    loanPersonInput.focus();
+});
+
+loanFilterInput.addEventListener("change", renderLoans);
+renderLoans();
+
 function setupTabs() {
     const app = document.querySelector(".app");
     const nav = document.querySelector(".bottom-nav");
@@ -1196,6 +1490,7 @@ function setupTabs() {
         home: ["budget-section", "dashboard"],
         add: ["entry-section"],
         reports: ["report-section", "history-section"],
+        shared: ["loans-section"],
         more: ["fixed-section", "backup-section"]
     };
 
