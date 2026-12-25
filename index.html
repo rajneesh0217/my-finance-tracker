@@ -165,11 +165,22 @@
 </section>
 
 <section class="report-section">
-    <h3>Monthly Financial Report</h3>
-
-    <input type="month" id="reportMonth">
-
-    <div id="monthlyReport"></div>
+    <div class="report-heading">
+        <div>
+            <h3>Spending Insights</h3>
+            <p class="report-subtitle">Understand where your money goes.</p>
+        </div>
+        <div class="report-period-toggle" role="group" aria-label="Report period">
+            <button type="button" id="reportMonthlyBtn" class="active">Monthly</button>
+            <button type="button" id="reportWeeklyBtn">Weekly</button>
+        </div>
+    </div>
+    <div class="report-date-control">
+        <label id="reportDateLabel" for="reportMonth">Select month</label>
+        <input type="month" id="reportMonth">
+        <input type="date" id="reportWeekDate" hidden>
+    </div>
+    <div id="monthlyReport" aria-live="polite"></div>
 </section>
 
   
@@ -242,6 +253,46 @@
         </select>
     </div>
     <div id="loanList"></div>
+</section>
+
+<section class="group-expenses-section">
+    <h3>Group Expenses</h3>
+    <p class="section-description">Track shared trip and outing expenses, split costs, and settle balances.</p>
+
+    <h4>Create a Group</h4>
+    <label for="groupName">Group / Trip Name</label>
+    <input id="groupName" type="text" maxlength="60" placeholder="e.g. Goa Trip">
+    <label for="groupMembers">Friends' Names</label>
+    <input id="groupMembers" type="text" maxlength="500" placeholder="e.g. Rahul, Amit, Neha">
+    <small class="group-help">Separate names with commas. You are added automatically.</small>
+    <button id="createGroup" type="button">+ Create Group</button>
+
+    <div class="group-list-heading">
+        <h4>Your Groups</h4>
+        <select id="groupSelect" aria-label="Select group"><option value="">Select a group</option></select>
+    </div>
+    <div id="groupOverview"></div>
+
+    <div id="groupExpenseForm" hidden>
+        <h4>Add Group Expense</h4>
+        <label for="groupExpenseDescription">Expense Description</label>
+        <input id="groupExpenseDescription" type="text" maxlength="100" placeholder="e.g. Hotel, Fuel, Food">
+        <label for="groupExpenseAmount">Total Amount (₹)</label>
+        <input id="groupExpenseAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter total amount">
+        <label for="groupExpenseDate">Date</label>
+        <input id="groupExpenseDate" type="date">
+        <label for="groupPaidBy">Paid By</label>
+        <select id="groupPaidBy"></select>
+        <label for="groupSplitType">Split Method</label>
+        <select id="groupSplitType"><option value="equal">Equal Split</option><option value="custom">Custom Amounts</option></select>
+        <p class="group-help">Choose who shares this expense. The payer does not have to be included.</p>
+        <div id="groupParticipants" class="group-participants"></div>
+        <button id="addGroupExpense" type="button">+ Save Group Expense</button>
+    </div>
+
+    <div id="groupExpenseList"></div>
+    <div id="groupBalances"></div>
+    <div id="groupSettlements"></div>
 </section>
 
 <section class="backup-section">
